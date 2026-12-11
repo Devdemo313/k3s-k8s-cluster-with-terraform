@@ -24,6 +24,7 @@ resource "aws_instance" "ec2_instance" {
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
+    encrypted   = true
   }
 
   #SSH Setting used by provisioner
