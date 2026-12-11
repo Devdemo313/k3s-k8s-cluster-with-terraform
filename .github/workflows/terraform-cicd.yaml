@@ -58,7 +58,7 @@ jobs:
     - name: Terraform plan
       run: terraform plan
 
-  tfsec:
+  terraform-security-with-tfsec:
    name: Security Scan with tfsec
    runs-on: ubuntu-latest
    needs: [plan]
