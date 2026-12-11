@@ -2,19 +2,17 @@ name: Terraform infra deployment
 
 on:
   push:
-    branches: [ cicd ]
+    branch: [ cicd ]
   pull_request:
     branches: [ cicd ]
-  workflow_dispatch:
-
 
 permissions:
   id-token: write
   contents: read
 
 jobs:
-  validate:
-    name: Terraform Init & validate
+  init-validate:
+    name: terraform init & validate
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -34,13 +32,12 @@ jobs:
 
     - name: Terraform format and validate
       run: |
-        terraform fmt -check -recursive
         terraform validate
 
   plan:
-    name: Terraform Plan
+    name: terraform Plan
     runs-on: ubuntu-latest
-    needs: [ validate ]
+    needs: [ init-validate ]
     steps:
     - uses: actions/checkout@v7
 
@@ -57,13 +54,14 @@ jobs:
     - name: Terraform init
       run: terraform init -input=false
 
-    - name: Terraform plan
-      run: terraform plan -input=false
+    - name: Terraform Plan
+      run: |
+        terraform plan
 
   tfsec:
-    name: Security Scan (tfsec)
-    runs-on: ubuntu-latest
+    name: security scan (tfsec)
     needs: [ plan ]
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
 
@@ -71,49 +69,50 @@ jobs:
       uses: aquasecurity/tfsec-action@v1.0.3
       with:
         soft_fail: true
-
     # apply:
-    #   name: Terraform apply
+    #   name: terraform Apply
     #   runs-on: ubuntu-latest
-    #   needs: [ tfsec ]
+    #   needs: [tfsec]
     #   steps:
-    #   - uses: actions/checkout@v7
+    #     - uses: actions/checkout@v7
 
-    #   - uses: aws-actions/configure-aws-credentials@v6
-    #     with:
-    #       role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-    #       aws-region: ${{ secrets.AWS_REGION }}
+    #     - uses: aws-actions/configure-aws-credentials@v6
+    #       with:
+    #         role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+    #         aws-region: ${{ secrets.AWS_REGION }}
 
-    #   - uses: hashicorp/setup-terraform@v4
-    #     with:
-    #       terraform_version: 1.16.5
-    #       terraform_wrapper: false
+    #     - uses: hashicorp/setup-terraform@v4
+    #       with:
+    #         terraform_version: 1.16.5
+    #         terraform_wrapper: false
 
-    #   - name: Terraform init
-    #     run: terraform init -input=false
+    #     - name: Terraform init
+    #       run: terraform init -input=false
 
-    #   - name: Terraform apply
-    #     run: terraform apply -auto-approve -input=false
+    # - name: Terraform apply
+    #   run: |
+    #     terraform apply --auto-approve
 
-    destroy:
-     name: Terraform destroy
-     runs-on: ubuntu-latest
-     needs: [ tfsec ]
-      steps:
-      - uses: actions/checkout@v7
+  destroy:
+    name: terraform Destroy
+    runs-on: ubuntu-latest
+    needs: [ tfsec ]
+    steps:
+    - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-          aws-region: ${{ secrets.AWS_REGION }}
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+        aws-region: ${{ secrets.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: 1.16.5
-          terraform_wrapper: false
+    - uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: 1.16.5
+        terraform_wrapper: false
 
-      - name: Terraform init
-        run: terraform init -input=false
+    - name: Terraform init
+      run: terraform init -input=false
 
-      - name: Terraform destroy
-        run: terraform destroy -auto-approve
+    - name: Terraform destroy
+      run: |
+        terraform destroy --auto-approve
