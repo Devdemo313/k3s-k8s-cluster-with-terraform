@@ -92,9 +92,9 @@ jobs:
 
     - name: Terraform init
       run: terraform init -input=false
-     - name: Terraform apply
-        run: terraform apply -auto-approve -input=false
 
+    - name: Terraform apply
+      run: terraform apply -auto-approve -input=false
     # destroy:
     #   name: Terraform Destroy
     #   runs-on: ubuntu-latest
