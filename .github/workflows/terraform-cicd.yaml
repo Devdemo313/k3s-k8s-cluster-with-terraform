@@ -115,6 +115,6 @@ jobs:
 
       - name: Terraform init
         run: terraform init -input=false
-        
+
       - name: Terraform destroy
-        run: terraform destroy -auto-approve -input=false 
+        run: terraform destroy -auto-approve
