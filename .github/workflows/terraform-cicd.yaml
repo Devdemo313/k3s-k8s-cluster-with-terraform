@@ -32,5 +32,5 @@ jobs:
 
     - name: Terraform format and validate
       run: |
-        terraform fmt -check-recursive
+        terraform fmt -check -recursive
         terraform validate  
