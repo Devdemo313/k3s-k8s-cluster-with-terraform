@@ -20,7 +20,7 @@ jobs:
     - uses: aws-actions/configure-aws-credentials@v6
       with:
         role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-        aws-region: ${{vars.AWS_REGION}}
+        aws-region: ${{ secrets.AWS_REGION}}
 
     - uses: hashicorp/setup-terraform@v4
       with:
