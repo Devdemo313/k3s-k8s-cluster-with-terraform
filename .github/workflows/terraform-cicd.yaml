@@ -58,17 +58,17 @@ jobs:
     - name: Terraform plan
       run: terraform plan
 
-  terraform-security-with-tfsec:
-   name: Security Scan with tfsec
-   runs-on: ubuntu-latest
-   needs: [plan]
+  tfsec:
+    name: Security Scan (tfsec)
+    runs-on: ubuntu-latest
+    needs: [plan]
     steps:
-     - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-  - name: tfsec
-    uses: aquasecurity/tfsec-action@v1.0.3
-    with:
-      softfail: true
+      - name: tfsec
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          softfail: true
 
   apply:
     name: Terraform Apply
