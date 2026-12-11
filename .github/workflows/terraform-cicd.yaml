@@ -72,33 +72,33 @@ jobs:
       with:
         soft_fail: true
 
-    apply:
-      name: Terraform apply
-      runs-on: ubuntu-latest
-      needs: [ tfsec ]
-      steps:
-      - uses: actions/checkout@v7
+    # apply:
+    #   name: Terraform apply
+    #   runs-on: ubuntu-latest
+    #   needs: [ tfsec ]
+    #   steps:
+    #   - uses: actions/checkout@v7
 
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-          aws-region: ${{ secrets.AWS_REGION }}
+    #   - uses: aws-actions/configure-aws-credentials@v6
+    #     with:
+    #       role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+    #       aws-region: ${{ secrets.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: 1.16.5
-          terraform_wrapper: false
+    #   - uses: hashicorp/setup-terraform@v4
+    #     with:
+    #       terraform_version: 1.16.5
+    #       terraform_wrapper: false
 
-      - name: Terraform init
-        run: terraform init -input=false
+    #   - name: Terraform init
+    #     run: terraform init -input=false
 
     #   - name: Terraform apply
     #     run: terraform apply -auto-approve -input=false
 
-  destroy:
-    name: Terraform destroy
-    runs-on: ubuntu-latest
-    needs: [ tfsec ]
+    destroy:
+     name: Terraform destroy
+     runs-on: ubuntu-latest
+     needs: [ tfsec ]
       steps:
       - uses: actions/checkout@v7
 
