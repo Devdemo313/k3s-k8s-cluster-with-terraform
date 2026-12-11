@@ -34,3 +34,13 @@ jobs:
       run: |
         terraform fmt -check -recursive
         terraform validate  
+
+    - name: Terraform plan
+      run: terraform plan
+    # -name: Teraform apply
+    #   run: 
+    #     terraform apply -auto-approve
+
+    # -name: Terraform destroy
+    #   run: 
+    #     terraform destroy -auto-approve      
