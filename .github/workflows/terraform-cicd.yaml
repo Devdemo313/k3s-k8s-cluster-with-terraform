@@ -69,26 +69,58 @@ jobs:
       uses: aquasecurity/tfsec-action@v1.0.3
       with:
         soft_fail: true
-    # apply:
-    #   name: terraform Apply
-    #   runs-on: ubuntu-latest
-    #   needs: [tfsec]
-    #   steps:
-    #     - uses: actions/checkout@v7
 
-    #     - uses: aws-actions/configure-aws-credentials@v6
-    #       with:
-    #         role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-    #         aws-region: ${{ secrets.AWS_REGION }}
+  checkov:
+    name: Security scan (Checkov)
+    needs: [ plan ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
 
-    #     - uses: hashicorp/setup-terraform@v4
-    #       with:
-    #         terraform_version: 1.16.5
-    #         terraform_wrapper: false
+    - name: Checkov
+      uses: bridgecrewio/checkov-action@v12
+      with:
+        directory: .
+        framework: terraform
+        soft_fail: true
+        quiet: true
+        output_format: cli
 
-    #     - name: Terraform init
-    #       run: terraform init -input=false
+  terrascan:
+    name: Security scan (Terrascan)
+    needs: [ plan ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
 
+    - name: Terrascan
+      uses: tenable/terrascan-action@main
+      with:
+        iac_type: terraform
+        iac_version: v14
+        policy_type: aws
+        iac_dir: .
+        only_warn: true
+
+    apply:
+      name: terraform Apply
+      runs-on: ubuntu-latest
+      needs: [ tfsec, checkov, terrascan ]
+      steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: terraform init -input=false
     # - name: Terraform apply
     #   run: |
     #     terraform apply --auto-approve
@@ -96,7 +128,7 @@ jobs:
   destroy:
     name: terraform Destroy
     runs-on: ubuntu-latest
-    needs: [ tfsec ]
+    needs: [ tfsec, checkov, terrascan ]
     steps:
     - uses: actions/checkout@v7
 
@@ -112,7 +144,6 @@ jobs:
 
     - name: Terraform init
       run: terraform init -input=false
-
-    - name: Terraform destroy
-      run: |
-        terraform destroy --auto-approve
+  #   - name: Terraform destroy
+  #     run: |
+  #       terraform destroy --auto-approve
