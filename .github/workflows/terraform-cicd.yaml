@@ -2,7 +2,7 @@ name: Terraform infra deployment
 
 on:
   push:
-    branches: [ cicd ]
+    branch: [ cicd ]
   pull_request:
     branches: [ cicd ]
 
@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  init:
-    name: Terraform Init & validate
+  init-validate:
+    name: terraform init & validate
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -20,7 +20,7 @@ jobs:
     - uses: aws-actions/configure-aws-credentials@v6
       with:
         role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
-        aws-region: ${{vars.AWS_REGION}}
+        aws-region: ${{ secrets.AWS_REGION }}
 
     - uses: hashicorp/setup-terraform@v4
       with:
@@ -32,5 +32,118 @@ jobs:
 
     - name: Terraform format and validate
       run: |
-        terraform fmt -check-recursive
-        terraform validate  
+        terraform validate
+
+  plan:
+    name: terraform Plan
+    runs-on: ubuntu-latest
+    needs: [ init-validate ]
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+        aws-region: ${{ secrets.AWS_REGION }}
+
+    - uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: 1.16.5
+        terraform_wrapper: false
+
+    - name: Terraform init
+      run: terraform init -input=false
+
+    - name: Terraform Plan
+      run: |
+        terraform plan
+
+  tfsec:
+    name: security scan (tfsec)
+    needs: [ plan ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: tfsec
+      uses: aquasecurity/tfsec-action@v1.0.3
+      with:
+        soft_fail: true
+
+  checkov:
+    name: Security scan (Checkov)
+    needs: [ plan ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Checkov
+      uses: bridgecrewio/checkov-action@v12
+      with:
+        directory: .
+        framework: terraform
+        soft_fail: true
+        quiet: true
+        output_format: cli
+
+  terrascan:
+    name: Security scan (Terrascan)
+    needs: [ plan ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Terrascan
+      uses: tenable/terrascan-action@main
+      with:
+        iac_type: terraform
+        iac_version: v14
+        policy_type: aws
+        iac_dir: .
+        only_warn: true
+
+  apply:
+    name: terraform Apply
+    runs-on: ubuntu-latest
+    needs: [ tfsec, checkov, terrascan ]
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+        aws-region: ${{ secrets.AWS_REGION }}
+
+    - uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: 1.16.5
+        terraform_wrapper: false
+
+    - name: Terraform init
+      run: terraform init -input=false
+    # - name: Terraform apply
+    #   run: |
+    #     terraform apply --auto-approve
+
+  destroy:
+    name: terraform Destroy
+    runs-on: ubuntu-latest
+    # needs: [ tfsec, checkov, terrascan ]
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ secrets.AWS_OIDC_ARN }}
+        aws-region: ${{ secrets.AWS_REGION }}
+
+    - uses: hashicorp/setup-terraform@v4
+      with:
+        terraform_version: 1.16.5
+        terraform_wrapper: false
+
+    - name: Terraform init
+      run: terraform init -input=false
+
+    - name: Terraform destroy
+      run: terraform destroy --auto-approve

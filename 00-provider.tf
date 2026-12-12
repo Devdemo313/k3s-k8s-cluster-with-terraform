@@ -1,9 +1,9 @@
 terraform {
   backend "s3" {
-    bucket = "terraformstate-569664407074"
-    key    = "infraState/terraform.tfstate"
-    region = "us-east-2"
-    encrypt = true
+    bucket       = "terraformstate-569664407074"
+    key          = "infraState/terraform.tfstate"
+    region       = "us-east-2"
+    encrypt      = true
     use_lockfile = true
   }
   required_providers {
@@ -16,5 +16,5 @@ terraform {
 
 # Configure the AWS Provider
 provider "aws" {
-  region     = var.region
+  region = var.region
 }

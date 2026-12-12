@@ -24,6 +24,7 @@ resource "aws_instance" "ec2_instance" {
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
+    encrypted   = true
   }
 
   #SSH Setting used by provisioner
@@ -56,7 +57,7 @@ resource "aws_instance" "ec2_instance" {
     command = "scp -o StrictHostKeyChecking=no -i '${path.module}/my-ec2-key.pem' ubuntu@${self.public_ip}:/tmp/k3s-kubeconfig '${path.module}/k3s-kubeconfig' && scp -o StrictHostKeyChecking=no -i '${path.module}/my-ec2-key.pem' ubuntu@${self.public_ip}:/tmp/k3s-token '${path.module}/k3s-token'"
   }
 
-provisioner "local-exec" {
+  provisioner "local-exec" {
     command = "sed -i 's/127.0.0.1/${self.public_ip}/g' '${path.module}/k3s-kubeconfig'"
   }
 
