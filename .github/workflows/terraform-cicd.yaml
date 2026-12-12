@@ -116,11 +116,11 @@ jobs:
 
     - uses: hashicorp/setup-terraform@v4
       with:
-          terraform_version: 1.16.5
-          terraform_wrapper: false
+        terraform_version: 1.16.5
+        terraform_wrapper: false
 
-      - name: Terraform init
-        run: terraform init -input=false
+    - name: Terraform init
+      run: terraform init -input=false
     # - name: Terraform apply
     #   run: |
     #     terraform apply --auto-approve
